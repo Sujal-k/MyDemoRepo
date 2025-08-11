@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Daily Event Scheduler</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #f5f6fa;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding-top: 40px;
+      background-color: #273c75;
+    }
+
+    .container {
+      background: white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      border-radius: 10px;
+      padding: 30px;
+      width: 95%;
+      max-width: 600px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #2f3640;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input, button {
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #2cdeef;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #09b1f3;
+    }
+
+    .events {
+      margin-top: 30px;
+    }
+
+    .event {
+      padding: 15px;
+      margin-bottom: 10px;
+      border-left: 4px solid #273c75;
+      background: #f0f0f0;
+      border-radius: 6px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .event strong {
+      display: block;
+      font-size: 1.1rem;
+    }
+
+    .no-events {
+      text-align: center;
+      color: #999;
+      font-style: italic;
+      margin-top: 20px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .date-filter {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .alert {
+      background: #e84118;
+      color: white;
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 15px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📅 Daily Event Scheduler</h1>
+
+    <form id="eventForm">
+      <input type="text" id="title" placeholder="Event Title" required />
+      <input type="date" id="date" required />
+      <input type="time" id="time" required />
+      <button type="submit">Add Event</button>
+    </form>
+
+    <div class="date-filter">
+      <input type="date" id="filterDate" />
+      <button onclick="filterEvents()">Filter</button>
+    </div>
+
+    <div class="alert" id="alertBox"></div>
+
+    <div class="events" id="eventList">
+      <p class="no-events">No events scheduled.</p>
+    </div>
+  </div>
+
+  <script>
+    const eventForm = document.getElementById('eventForm');
+    const eventList = document.getElementById('eventList');
+    const alertBox = document.getElementById('alertBox');
+    const filterDate = document.getElementById('filterDate');
+
+    // Unique ID Generator using Closure
+    const generateId = (() => {
+      let id = 0;
+      return () => ++id;
+    })();
+
+    const events = [];
+
+    function displayEvents(eventArray) {
+      eventList.innerHTML = "";
+
+      if (eventArray.length === 0) {
+        eventList.innerHTML = `<p class="no-events">No events scheduled.</p>`;
+        return;
+      }
+
+      eventArray.forEach(ev => {
+        const div = document.createElement('div');
+        div.className = 'event';
+        div.innerHTML = `
+          <strong>${ev.title}</strong>
+          <span>${formatDateTime(ev.date, ev.time)}</span>
+        `;
+        eventList.appendChild(div);
+      });
+    }
+
+    function formatDateTime(date, time) {
+      const dt = new Date(`${date}T${time}`);
+      return dt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    function filterEvents() {
+      const selectedDate = filterDate.value;
+      if (!selectedDate) {
+        displayEvents(events);
+        return;
+      }
+      const filtered = events.filter(ev => ev.date === selectedDate);
+      displayEvents(filtered);
+    }
+
+    function scheduleAlert(ev) {
+      const now = new Date();
+      const eventTime = new Date(`${ev.date}T${ev.time}`);
+      const timeToAlert = eventTime - now;
+
+      if (timeToAlert > 0 && timeToAlert <= 3600000) { // within 1 hour
+        setTimeout(() => {
+          alertBox.style.display = 'block';
+          alertBox.textContent = `⏰ Reminder: "${ev.title}" at ${ev.time}`;
+          setTimeout(() => {
+            alertBox.style.display = 'none';
+          }, 5000);
+        }, timeToAlert);
+      }
+    }
+
+    eventForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const date = document.getElementById('date').value;
+      const time = document.getElementById('time').value;
+
+      // Validation
+      if (!title || !date || !time) {
+        alert("Please fill in all fields.");
+        return;
+      }
+
+      const now = new Date();
+      const eventDateTime = new Date(`${date}T${time}`);
+      if (eventDateTime < now) {
+        alert("You can't schedule events in the past.");
+        return;
+      }
+
+      const newEvent = {
+        id: generateId(),
+        title,
+        date,
+        time
+      };
+
+      events.push(newEvent);
+      displayEvents(events);
+      scheduleAlert(newEvent);
+
+      // Reset form
+      eventForm.reset();
+    });
+
+    // Initially show all events
+    displayEvents(events);
+  </script>
+</body>
+</html>
